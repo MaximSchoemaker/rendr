@@ -55,8 +55,8 @@ export default createSketch((master_engine, ui) => {
       // hatching,
       // light,
       // game,
-      // audio_reactive
-      snake
+      audio_reactive
+      // snake
    ];
 
    const props = {
