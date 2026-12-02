@@ -1,38 +1,7 @@
 
 import { createAnimationFrameParameter, createParameter, createSketch } from "../../rendr/rendr";
-import { createColor, LayoutType, lerp, mod, n_arr } from "../../rendr/utils";
-
-const GLOBAL_FRAMES = 1000;
-const GLOBAL_FPS = 0.25;
-
-const SCALE = 4;
-
-// ... square ...
-// const WIDTH = 1080 * SCALE;
-// const HEIGHT = 1080 * SCALE;
-
-// ... portraid ...
-// const WIDTH = 1080 * SCALE;
-// const HEIGHT = 1920 * SCALE;
-
-// ... landscape ...
-const WIDTH = 1920 * SCALE;
-const HEIGHT = 1080 * SCALE;
-
-// ... fit screen ...
-// const WIDTH = window.innerWidth * SCALE;
-// const HEIGHT = window.innerHeight * SCALE;
-
-// ... video ...
-const LOOPS = 1;
-
-type Props = {
-    REALTIME?: boolean;
-    ANIMATION?: boolean;
-    VIDEO?: boolean;
-}
-
-type Layout = ReturnType<typeof makeLayout>;
+import { createColor, inv_cosn, keyDown, LayoutType, lerp, mod, n_arr } from "../../rendr/utils";
+import "../../libs/seedrandom.js";
 
 function makeLayout(type: LayoutType, start_x: number, start_y: number, end_x: number, end_y: number) {
     const width = end_x - start_x;
@@ -70,8 +39,8 @@ function makeLayout(type: LayoutType, start_x: number, start_y: number, end_x: n
         }
         case "fill": {
             const size = Math.max(width, height);
-            const offset_x = (width - size) / 2;
-            const offset_y = (height - size) / 2;
+            const offset_x = 0; //(width - size) / 2;
+            const offset_y = 0; //(height - size) / 2;
             return {
                 getX: (x: number) => lerp(x, start_x, start_x + size) + offset_x,
                 getY: (y: number) => lerp(y, start_y, start_y + size) + offset_y,
@@ -89,7 +58,7 @@ function makeLayout(type: LayoutType, start_x: number, start_y: number, end_x: n
     }
 }
 
-function layoutGrid(layout: Layout, layoutType: LayoutType, rows: number, cols: number, gap: number, items: ((layout: Layout) => void)[]) {
+function layoutGrid(layout: Layout, layoutType: LayoutType, rows: number, cols: number, gap: number, items: ((layout: Layout) => void)[], loop = false) {
     const x = layout.getX(0);
     const y = layout.getY(0);
     const w = layout.getWidth(1);
@@ -97,14 +66,17 @@ function layoutGrid(layout: Layout, layoutType: LayoutType, rows: number, cols: 
 
     const cell_w = (w - gap * (cols - 1)) / cols;
     const cell_h = (h - gap * (rows - 1)) / rows;
-    items.forEach((item, i) => {
+
+    const count = loop ? rows * cols : items.length;
+    for (let i = 0; i < count; i++) {
+        const item = items[i % items.length];
         const col = i % cols;
         const row = Math.floor(i / cols);
         const cell_x = x + col * (cell_w + gap);
         const cell_y = y + row * (cell_h + gap);
         const grid_layout = makeLayout(layoutType, cell_x, cell_y, cell_x + cell_w, cell_y + cell_h);
         item(grid_layout);
-    });
+    };
 }
 
 function layoutRow(layout: Layout, layoutType: LayoutType, gap: number, items: ((layout: Layout) => void)[]) {
@@ -134,6 +106,44 @@ function drawBorder(ctx: CanvasRenderingContext2D, layout: Layout) {
     ctx.stroke();
 }
 
+
+
+const GLOBAL_FRAMES = 30 * 5;
+const GLOBAL_FPS = 30;
+
+const SCALE = 1;
+
+// ... square ...
+// const WIDTH = 1080 * SCALE;
+// const HEIGHT = 1080 * SCALE;
+
+// ... portraid ...
+const WIDTH = 1080 * SCALE;
+const HEIGHT = 1920 * SCALE;
+
+// ... landscape ...
+// const WIDTH = 1920 * SCALE;
+// const HEIGHT = 1080 * SCALE;
+
+// ... fit screen ...
+// const WIDTH = window.innerWidth * SCALE;
+// const HEIGHT = window.innerHeight * SCALE;
+
+// ... video ...
+const LOOPS = 2;
+
+const COL_1 = "#000";
+const COL_2 = "#FFF";
+
+type Props = {
+    REALTIME?: boolean;
+    ANIMATION?: boolean;
+    VIDEO?: boolean;
+}
+
+type Layout = ReturnType<typeof makeLayout>;
+
+
 export default createSketch<Props>((engine, ui, props) => {
     const { REALTIME, ANIMATION, VIDEO } = props;
 
@@ -141,65 +151,97 @@ export default createSketch<Props>((engine, ui, props) => {
     const FPS = GLOBAL_FPS;
 
     const frame_par = createAnimationFrameParameter(FRAMES * LOOPS, FPS);
+    const click_par = createParameter(0);
+    keyDown("Control", () => click_par.set(v => v + 1));
+
+    const randomizeParameters = (t: number) => {
+        const seed = Math.floor(t * 10);
+        console.log(seed);
+        Math.seedrandom(seed);
+
+        const dims = Math.ceil(lerp(Math.pow(Math.random(), 2), 2, 32))
+        const count = dims ** 2 * lerp(inv_cosn(t) * Math.random(), 0.5, 2);
+
+        const gap = lerp(Math.random(), 10, 50) * SCALE * 5 / dims;
+        const pad = gap / 2;
+        const total_glyps = 2 ** 12;
+
+        const nums = n_arr(count, (index) =>
+            // index
+            Math.floor(Math.random() * total_glyps)
+        );
+
+        const layout = makeLayout("stretch", pad, pad, WIDTH - pad, HEIGHT - pad);
+        const glyphs = nums.map(num => (num >>> 0).toString(2).padStart(8, '0'));
+
+        return { layout, glyphs, gap, dims };
+    }
 
     if (REALTIME) {
         const canvas = engine.draw(WIDTH, HEIGHT, (ctx, props) => {
             const { width, height } = props;
 
-            // clear screen
-            ctx.fillStyle = createColor(0);
-            ctx.fillRect(0, 0, width, height);
+            // click_par.get();
+            // frame_par.get();
 
-            const index = frame_par.get();
+            const index = frame_par.get() + click_par.get();
             const t = mod(index / FRAMES);
 
-            const DIMS = Math.ceil(Math.random() * 32)
-            const COUNT = DIMS ** 2
-
-            const GAP = Math.random() * 40 * SCALE * 5 / DIMS;
-            const PAD = GAP / 2;
-            const LAYOUT = makeLayout("fill", PAD, PAD, WIDTH - PAD, HEIGHT - PAD);
-            const TOTAL_GLYPHS = 2 ** 12;
-
-
-
-            const nums = n_arr(COUNT, (_, index) =>
-                // index
-                Math.floor(Math.random() * TOTAL_GLYPHS)
-            );
-            const GLYPHS = nums.map(num => (num >>> 0).toString(2).padStart(8, '0'));
-
-            scene(ctx, t, LAYOUT, GLYPHS, GAP);
+            const { layout, glyphs, gap, dims } = randomizeParameters(t);
+            scene(ctx, t, layout, glyphs, gap, dims);
         })
         ui.mountCanvas(canvas);
+        canvas.onclick = () => click_par.set(v => v + 1);
     }
 
     // if (ANIMATION) {
     //     const animation = engine.animate(WIDTH, HEIGHT, FRAMES * LOOPS, (ctx, props) => {
     //         const { index } = props;
     //         const t = mod(index / FRAMES);
-    //         scene(ctx, t, LAYOUT);
+
+    //         // const { layout, glyphs, gap } = randomizeParameters();
+    //         // scene(ctx, t, layout, glyphs, gap);
     //     })
     //     ui.mountCanvasAnimation(animation, frame_par);
     // }
 
-    // if (VIDEO) {
-    //     const video = engine.video(FPS, WIDTH, HEIGHT, FRAMES * LOOPS, (ctx, props) => {
-    //         const { index } = props;
-    //         const t = mod(index / FRAMES);
-    //         scene(ctx, t, LAYOUT);
-    //     })
-    //     ui.mountVideo(video);
-    // }
+    if (VIDEO) {
+        const video = engine.video(FPS, WIDTH, HEIGHT, FRAMES * LOOPS, (ctx, props) => {
+            const { index } = props;
+            const t = mod(index / FRAMES);
+
+            const { layout, glyphs, gap, dims } = randomizeParameters(t);
+            scene(ctx, t, layout, glyphs, gap, dims);
+        })
+        ui.mountVideo(video);
+    }
 });
 
 
-function scene(ctx: CanvasRenderingContext2D, t: number, layout: Layout, glyps: string[], gap: number) {
+function scene(ctx: CanvasRenderingContext2D, t: number, layout: Layout, glyphs: string[], gap: number, dims: number) {
+    // clear screen
+    // ctx.fillStyle = createColor(0);
+    ctx.fillStyle = COL_1;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-    const dims = Math.ceil(Math.sqrt(glyps.length))
 
-    layoutGrid(layout, "fit", dims, dims, 0,
-        glyps.map(glyph => (layout) => drawGlyph(ctx, layout, glyph, gap))
+    // const grad = ctx.createConicGradient(Math.PI / 2, layout.getX(0.5), layout.getY(0.75));
+    // const pad = 0.15;
+    // grad.addColorStop(pad, COL_1);
+    // grad.addColorStop(0.5, COL_2);
+    // grad.addColorStop(1 - pad, COL_1);
+
+    // const grad = ctx.createConicGradient(Math.PI / 2, layout.getX(0), layout.getY(1));
+    // const pad = 0.1;
+    // grad.addColorStop(pad, COL_1);
+    // grad.addColorStop(0.5, COL_2);
+    // grad.addColorStop(1 - pad, COL_1);
+
+    // ctx.strokeStyle = grad;
+
+    const rat = 1 / 1.5; //WIDTH / HEIGHT;
+    layoutGrid(layout, "fill", Math.round(dims / rat), Math.round(dims * rat), 0,
+        glyphs.map(glyph => (layout) => drawGlyph(ctx, layout, glyph, gap))
     )
 }
 
@@ -243,8 +285,8 @@ function drawGlyph(ctx: CanvasRenderingContext2D, layout: Layout, glyph: string,
     }
     ctx.lineCap = "square";
 
-    ctx.strokeStyle = "white";
     ctx.lineWidth = layout.getSize(1 / 3) - gap;
+    ctx.strokeStyle = COL_2;
     draw();
 
     // ctx.strokeStyle = "red";

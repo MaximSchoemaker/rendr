@@ -64,7 +64,7 @@ export default createSketch((master_engine, ui) => {
    const props = {
       REALTIME: true,
       // ANIMATION: true,
-      // VIDEO: true,
+      VIDEO: true,
 
       REFRESH_RATE: 120,
    }
