@@ -1,31 +1,27 @@
 
-import { createParameter, createSketch } from "../../rendr/rendr";
+import { createAnimationFrameParameter, createParameter, createSketch } from "../../rendr/rendr";
 import { createColor, LayoutType, lerp, mod, n_arr } from "../../rendr/utils";
 
 const GLOBAL_FRAMES = 1000;
-const GLOBAL_FPS = 60;
+const GLOBAL_FPS = 0.25;
 
 const SCALE = 4;
 
 // ... square ...
-const WIDTH = 1080 * SCALE;
-const HEIGHT = 1080 * SCALE;
+// const WIDTH = 1080 * SCALE;
+// const HEIGHT = 1080 * SCALE;
 
 // ... portraid ...
-// const WIDTH = 1080;
-// const HEIGHT = 1920;
+// const WIDTH = 1080 * SCALE;
+// const HEIGHT = 1920 * SCALE;
 
 // ... landscape ...
-// const WIDTH = 1920;
-// const HEIGHT = 1080;
+const WIDTH = 1920 * SCALE;
+const HEIGHT = 1080 * SCALE;
 
 // ... fit screen ...
-// const WIDTH = window.innerWidth;
-// const HEIGHT = window.innerHeight;
-
-const GAP = 8 * SCALE;
-const PAD = GAP / 2;
-const LAYOUT = makeLayout("stretch", PAD, PAD, WIDTH - PAD, HEIGHT - PAD);
+// const WIDTH = window.innerWidth * SCALE;
+// const HEIGHT = window.innerHeight * SCALE;
 
 // ... video ...
 const LOOPS = 1;
@@ -144,7 +140,7 @@ export default createSketch<Props>((engine, ui, props) => {
     const FRAMES = GLOBAL_FRAMES;
     const FPS = GLOBAL_FPS;
 
-    const frame_par = createParameter(0); // createAnimationFrameParameter(FRAMES * LOOPS, FPS);
+    const frame_par = createAnimationFrameParameter(FRAMES * LOOPS, FPS);
 
     if (REALTIME) {
         const canvas = engine.draw(WIDTH, HEIGHT, (ctx, props) => {
@@ -157,71 +153,58 @@ export default createSketch<Props>((engine, ui, props) => {
             const index = frame_par.get();
             const t = mod(index / FRAMES);
 
-            scene(ctx, t, LAYOUT);
+            const DIMS = Math.ceil(Math.random() * 32)
+            const COUNT = DIMS ** 2
+
+            const GAP = Math.random() * 40 * SCALE * 5 / DIMS;
+            const PAD = GAP / 2;
+            const LAYOUT = makeLayout("fill", PAD, PAD, WIDTH - PAD, HEIGHT - PAD);
+            const TOTAL_GLYPHS = 2 ** 12;
+
+
+
+            const nums = n_arr(COUNT, (_, index) =>
+                // index
+                Math.floor(Math.random() * TOTAL_GLYPHS)
+            );
+            const GLYPHS = nums.map(num => (num >>> 0).toString(2).padStart(8, '0'));
+
+            scene(ctx, t, LAYOUT, GLYPHS, GAP);
         })
         ui.mountCanvas(canvas);
     }
 
-    if (ANIMATION) {
-        const animation = engine.animate(WIDTH, HEIGHT, FRAMES * LOOPS, (ctx, props) => {
-            const { index } = props;
-            const t = mod(index / FRAMES);
-            scene(ctx, t, LAYOUT);
-        })
-        ui.mountCanvasAnimation(animation, frame_par);
-    }
+    // if (ANIMATION) {
+    //     const animation = engine.animate(WIDTH, HEIGHT, FRAMES * LOOPS, (ctx, props) => {
+    //         const { index } = props;
+    //         const t = mod(index / FRAMES);
+    //         scene(ctx, t, LAYOUT);
+    //     })
+    //     ui.mountCanvasAnimation(animation, frame_par);
+    // }
 
-    if (VIDEO) {
-        const video = engine.video(FPS, WIDTH, HEIGHT, FRAMES * LOOPS, (ctx, props) => {
-            const { index } = props;
-            const t = mod(index / FRAMES);
-            scene(ctx, t, LAYOUT);
-        })
-        ui.mountVideo(video);
-    }
+    // if (VIDEO) {
+    //     const video = engine.video(FPS, WIDTH, HEIGHT, FRAMES * LOOPS, (ctx, props) => {
+    //         const { index } = props;
+    //         const t = mod(index / FRAMES);
+    //         scene(ctx, t, LAYOUT);
+    //     })
+    //     ui.mountVideo(video);
+    // }
 });
 
-// const nums = [
-//     0,
-//     1,
-//     2 ** 12 - 1,
-// ];
-const TOTAL_GLYPHS = 2 ** 12;
-const COUNT = 5 ** 2
-const DIMS = Math.ceil(Math.sqrt(COUNT));
 
-const nums = n_arr(COUNT, (_, index) =>
-    // index
-    Math.floor(Math.random() * TOTAL_GLYPHS)
-);
-const GLYPHS = nums.map(num => (num >>> 0).toString(2).padStart(8, '0'));
+function scene(ctx: CanvasRenderingContext2D, t: number, layout: Layout, glyps: string[], gap: number) {
 
-function scene(ctx: CanvasRenderingContext2D, t: number, layout: Layout) {
-    const cols = DIMS;
-    const rows = DIMS;
-    const gap = 0; //layout.getSize(0.05) / DIMS;
+    const dims = Math.ceil(Math.sqrt(glyps.length))
 
-    // drawBorder(ctx, layout);
-
-    // const pad_layout = makeLayout(
-    //     "fit",
-    //     layout.start_x + gap, layout.start_y + gap,
-    //     layout.end_x - gap, layout.end_y - gap,
-    // );
-
-    layoutGrid(layout, "fit", rows, cols, gap,
-        GLYPHS.map(glyph => (layout) => drawGlyph(ctx, layout, glyph))
+    layoutGrid(layout, "fit", dims, dims, 0,
+        glyps.map(glyph => (layout) => drawGlyph(ctx, layout, glyph, gap))
     )
 }
 
-function drawGlyph(ctx: CanvasRenderingContext2D, layout: Layout, glyph: string) {
+function drawGlyph(ctx: CanvasRenderingContext2D, layout: Layout, glyph: string, gap: number) {
 
-    // const pad = ctx.lineWidth / 2;
-    // const pad_layout = makeLayout(
-    //     "fit",
-    //     layout.start_x + pad, layout.start_y + pad,
-    //     layout.end_x - pad, layout.end_y - pad,
-    // );
 
     const draw = () => {
         for (let i = 0; i < 6; i++) {
@@ -261,7 +244,7 @@ function drawGlyph(ctx: CanvasRenderingContext2D, layout: Layout, glyph: string)
     ctx.lineCap = "square";
 
     ctx.strokeStyle = "white";
-    ctx.lineWidth = layout.getSize(1 / 3) - GAP;
+    ctx.lineWidth = layout.getSize(1 / 3) - gap;
     draw();
 
     // ctx.strokeStyle = "red";
