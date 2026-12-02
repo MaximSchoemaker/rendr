@@ -26,6 +26,7 @@ import light from "./personal/light";
 import game from "./personal/game";
 import audio_reactive from "./personal/audio_reactive";
 import snake from "./personal/snake";
+import glyphs from "./personal/glyps";
 
 export default createSketch((master_engine, ui) => {
    const sketches = [
@@ -55,8 +56,9 @@ export default createSketch((master_engine, ui) => {
       // hatching,
       // light,
       // game,
-      audio_reactive
-      // snake
+      // audio_reactive,
+      // snake,
+      glyphs,
    ];
 
    const props = {
