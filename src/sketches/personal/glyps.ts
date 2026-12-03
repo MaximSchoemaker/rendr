@@ -1,6 +1,6 @@
 
-import { createAnimationFrameParameter, createParameter, createSketch } from "../../rendr/rendr";
-import { createColor, inv_cosn, keyDown, LayoutType, lerp, mod, n_arr } from "../../rendr/utils";
+import { createAnimationFrameParameter, createAnimationLoop, createParameter, createSketch } from "../../rendr/rendr";
+import { cosn, createColor, inv_cosn, keyDown, LayoutType, lerp, mod, n_arr } from "../../rendr/utils";
 import "../../libs/seedrandom.js";
 
 function makeLayout(type: LayoutType, start_x: number, start_y: number, end_x: number, end_y: number) {
@@ -39,8 +39,8 @@ function makeLayout(type: LayoutType, start_x: number, start_y: number, end_x: n
         }
         case "fill": {
             const size = Math.max(width, height);
-            const offset_x = 0; //(width - size) / 2;
-            const offset_y = 0; //(height - size) / 2;
+            const offset_x = (width - size) / 2;
+            const offset_y = (height - size) / 2;
             return {
                 getX: (x: number) => lerp(x, start_x, start_x + size) + offset_x,
                 getY: (y: number) => lerp(y, start_y, start_y + size) + offset_y,
@@ -70,8 +70,13 @@ function layoutGrid(layout: Layout, layoutType: LayoutType, rows: number, cols: 
     const count = loop ? rows * cols : items.length;
     for (let i = 0; i < count; i++) {
         const item = items[i % items.length];
+
         const col = i % cols;
         const row = Math.floor(i / cols);
+
+        // const col = Math.floor(i / rows);
+        // const row = i % rows;
+
         const cell_x = x + col * (cell_w + gap);
         const cell_y = y + row * (cell_h + gap);
         const grid_layout = makeLayout(layoutType, cell_x, cell_y, cell_x + cell_w, cell_y + cell_h);
@@ -118,16 +123,16 @@ const SCALE = 1;
 // const HEIGHT = 1080 * SCALE;
 
 // ... portraid ...
-const WIDTH = 1080 * SCALE;
-const HEIGHT = 1920 * SCALE;
+// const WIDTH = 1080 * SCALE;
+// const HEIGHT = 1920 * SCALE;
 
 // ... landscape ...
-// const WIDTH = 1920 * SCALE;
-// const HEIGHT = 1080 * SCALE;
+const WIDTH = 1920 * SCALE;
+const HEIGHT = 1080 * SCALE;
 
 // ... fit screen ...
-// const WIDTH = window.innerWidth * SCALE;
-// const HEIGHT = window.innerHeight * SCALE;
+// const WIDTH = window.outerWidth * SCALE;
+// const HEIGHT = window.outerHeight * SCALE;
 
 // ... video ...
 const LOOPS = 2;
@@ -143,52 +148,70 @@ type Props = {
 
 type Layout = ReturnType<typeof makeLayout>;
 
-
 export default createSketch<Props>((engine, ui, props) => {
     const { REALTIME, ANIMATION, VIDEO } = props;
 
     const FRAMES = GLOBAL_FRAMES;
     const FPS = GLOBAL_FPS;
 
-    const frame_par = createAnimationFrameParameter(FRAMES * LOOPS, FPS);
+    // const frame_par = createAnimationFrameParameter(FRAMES * LOOPS, FPS);
+    const TIME = new Date().getTime();
+
+    const frame_par = createParameter(0);
+    createAnimationLoop(() => frame_par.set(frame => frame + 1));
+
     const click_par = createParameter(0);
     keyDown("Control", () => click_par.set(v => v + 1));
 
     const randomizeParameters = (t: number) => {
-        const seed = Math.floor(t * 10);
-        console.log(seed);
+        const rate = 1;
+        const seed = Math.floor(t * rate);
+
         Math.seedrandom(seed);
 
-        const dims = Math.ceil(lerp(Math.pow(Math.random(), 2), 2, 32))
-        const count = dims ** 2 * lerp(inv_cosn(t) * Math.random(), 0.5, 2);
+        const lt = mod(t * rate);
 
-        const gap = lerp(Math.random(), 10, 50) * SCALE * 5 / dims;
+        const loop = Math.random() < 0.5;
+
+        // const dims = 16;
+        const dims = Math.ceil(lerp(Math.pow(Math.random(), 2), 2, 32))
+
+        // const count = dims ** 2
+        const count = Math.max(1, dims ** 2 * lerp(inv_cosn(t / (10 * Math.PI * Math.pow(Math.random(), 2))) * Math.random(), 0, 2));
+        // const count = lerp(Math.random(), 2, dims ** 2);
+
+        const gap = (lerp(Math.pow(lt, Math.random() * 3), lerp(Math.random(), -10, 75), lerp(Math.random(), -10, 75)) * SCALE * 5) / dims;
+        // const gap = (lerp(Math.random(), 10, 50) * SCALE * 5) / dims;
         const pad = gap / 2;
         const total_glyps = 2 ** 12;
 
+        const gap_rate = count > 16
+            ? Math.random() / 2
+            : 0
+
         const nums = n_arr(count, (index) =>
             // index
-            Math.floor(Math.random() * total_glyps)
+            Math.floor(Math.random() * total_glyps) * (Math.random() < gap_rate ? 0 : 1)
         );
 
         const layout = makeLayout("stretch", pad, pad, WIDTH - pad, HEIGHT - pad);
         const glyphs = nums.map(num => (num >>> 0).toString(2).padStart(8, '0'));
 
-        return { layout, glyphs, gap, dims };
+        return { layout, glyphs, gap, dims, loop };
     }
 
     if (REALTIME) {
         const canvas = engine.draw(WIDTH, HEIGHT, (ctx, props) => {
             const { width, height } = props;
 
-            // click_par.get();
-            // frame_par.get();
+            const index = 0
+                + frame_par.get()
+                + click_par.get() * FRAMES;
 
-            const index = frame_par.get() + click_par.get();
-            const t = mod(index / FRAMES);
+            const t = index / FRAMES; //mod(index / FRAMES);
 
-            const { layout, glyphs, gap, dims } = randomizeParameters(t);
-            scene(ctx, t, layout, glyphs, gap, dims);
+            const { layout, glyphs, gap, dims, loop } = randomizeParameters(t);
+            scene(ctx, t, layout, glyphs, gap, dims, loop);
         })
         ui.mountCanvas(canvas);
         canvas.onclick = () => click_par.set(v => v + 1);
@@ -210,45 +233,35 @@ export default createSketch<Props>((engine, ui, props) => {
             const { index } = props;
             const t = mod(index / FRAMES);
 
-            const { layout, glyphs, gap, dims } = randomizeParameters(t);
-            scene(ctx, t, layout, glyphs, gap, dims);
+            const { layout, glyphs, gap, dims, loop } = randomizeParameters(t);
+            scene(ctx, t, layout, glyphs, gap, dims, loop);
         })
         ui.mountVideo(video);
     }
 });
 
 
-function scene(ctx: CanvasRenderingContext2D, t: number, layout: Layout, glyphs: string[], gap: number, dims: number) {
-    // clear screen
-    // ctx.fillStyle = createColor(0);
+function scene(ctx: CanvasRenderingContext2D, t: number, layout: Layout, glyphs: string[], gap: number, dims: number, loop: boolean) {
     ctx.fillStyle = COL_1;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
+    // const rat = WIDTH / HEIGHT;
+    // const rat = 1 / 1.5;
+    const rat = 1.5;
+    // const rat = 1 / (1 + 1 / 3);
+    // const rat = (1 + 1 / 3);
 
-    // const grad = ctx.createConicGradient(Math.PI / 2, layout.getX(0.5), layout.getY(0.75));
-    // const pad = 0.15;
-    // grad.addColorStop(pad, COL_1);
-    // grad.addColorStop(0.5, COL_2);
-    // grad.addColorStop(1 - pad, COL_1);
-
-    // const grad = ctx.createConicGradient(Math.PI / 2, layout.getX(0), layout.getY(1));
-    // const pad = 0.1;
-    // grad.addColorStop(pad, COL_1);
-    // grad.addColorStop(0.5, COL_2);
-    // grad.addColorStop(1 - pad, COL_1);
-
-    // ctx.strokeStyle = grad;
-
-    const rat = 1 / 1.5; //WIDTH / HEIGHT;
     layoutGrid(layout, "fill", Math.round(dims / rat), Math.round(dims * rat), 0,
-        glyphs.map(glyph => (layout) => drawGlyph(ctx, layout, glyph, gap))
+        glyphs.map(glyph => (layout) => drawGlyph(ctx, layout, glyph, gap)),
+        loop
     )
 }
 
 function drawGlyph(ctx: CanvasRenderingContext2D, layout: Layout, glyph: string, gap: number) {
 
-
     const draw = () => {
+        ctx.beginPath();
+
         for (let i = 0; i < 6; i++) {
             if (glyph.at(-i - 1) !== "1") continue;
 
@@ -260,10 +273,8 @@ function drawGlyph(ctx: CanvasRenderingContext2D, layout: Layout, glyph: string,
             const x2 = (x + 1) / 3;
             const y2 = y / 3;
 
-            ctx.beginPath();
             ctx.moveTo(layout.getX(x1), layout.getY(y1));
             ctx.lineTo(layout.getX(x2), layout.getY(y2));
-            ctx.stroke();
         }
 
         for (let i = 0; i < 6; i++) {
@@ -277,20 +288,20 @@ function drawGlyph(ctx: CanvasRenderingContext2D, layout: Layout, glyph: string,
             const x2 = x / 3;
             const y2 = (y + 1) / 3;
 
-            ctx.beginPath();
             ctx.moveTo(layout.getX(x1), layout.getY(y1));
             ctx.lineTo(layout.getX(x2), layout.getY(y2));
-            ctx.stroke();
         }
+
+        ctx.lineCap = "square";
+        ctx.stroke();
     }
-    ctx.lineCap = "square";
 
     ctx.lineWidth = layout.getSize(1 / 3) - gap;
     ctx.strokeStyle = COL_2;
     draw();
 
-    // ctx.strokeStyle = "red";
-    // ctx.lineWidth = SCALE * 2;
+    // ctx.strokeStyle = COL_1;
+    // ctx.lineWidth -= gap;
     // draw();
 
     // drawBorder(ctx, layout);
