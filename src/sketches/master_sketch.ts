@@ -66,7 +66,7 @@ export default createSketch((master_engine, ui) => {
       // ANIMATION: true,
       // VIDEO: true,
 
-      REFRESH_RATE: 120,
+      REFRESH_RATE: 60,
    }
 
    function layout1() {

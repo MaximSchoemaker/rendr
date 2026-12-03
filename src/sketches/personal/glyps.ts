@@ -114,7 +114,7 @@ function drawBorder(ctx: CanvasRenderingContext2D, layout: Layout) {
 
 
 const GLOBAL_FRAMES = 30 * 5;
-const GLOBAL_FPS = 30;
+const GLOBAL_FPS = 60;
 
 const SCALE = 1;
 
@@ -135,7 +135,7 @@ const HEIGHT = 1080 * SCALE;
 // const HEIGHT = window.outerHeight * SCALE;
 
 // ... video ...
-const LOOPS = 2;
+const LOOPS = 13;
 
 const COL_1 = "#000";
 const COL_2 = "#FFF";
@@ -217,21 +217,21 @@ export default createSketch<Props>((engine, ui, props) => {
         canvas.onclick = () => click_par.set(v => v + 1);
     }
 
-    // if (ANIMATION) {
-    //     const animation = engine.animate(WIDTH, HEIGHT, FRAMES * LOOPS, (ctx, props) => {
-    //         const { index } = props;
-    //         const t = mod(index / FRAMES);
+    if (ANIMATION) {
+        const animation = engine.animate(WIDTH, HEIGHT, FRAMES * LOOPS, (ctx, props) => {
+            const { index } = props;
+            const t = mod(index / FRAMES);
 
-    //         // const { layout, glyphs, gap } = randomizeParameters();
-    //         // scene(ctx, t, layout, glyphs, gap);
-    //     })
-    //     ui.mountCanvasAnimation(animation, frame_par);
-    // }
+            const { layout, glyphs, gap, dims, loop } = randomizeParameters(t);
+            scene(ctx, t, layout, glyphs, gap, dims, loop);
+        })
+        ui.mountCanvasAnimation(animation, frame_par);
+    }
 
     if (VIDEO) {
         const video = engine.video(FPS, WIDTH, HEIGHT, FRAMES * LOOPS, (ctx, props) => {
             const { index } = props;
-            const t = mod(index / FRAMES);
+            const t = (index / FRAMES);
 
             const { layout, glyphs, gap, dims, loop } = randomizeParameters(t);
             scene(ctx, t, layout, glyphs, gap, dims, loop);
