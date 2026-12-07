@@ -8,6 +8,7 @@ Solid + Vite sketch playground with Tauri v2 desktop integration.
 - Yarn 1.x
 - Rust toolchain (rustup, rustc, cargo)
 - Xcode Command Line Tools (macOS)
+- SteamOS: see [src-tauri/STEAMOS.md](src-tauri/STEAMOS.md) (Rust and WebKitGTK in a distrobox)
 
 ## Install
 
