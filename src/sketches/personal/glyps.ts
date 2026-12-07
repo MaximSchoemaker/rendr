@@ -1,6 +1,6 @@
 
 import { createAnimationFrameParameter, createAnimationLoop, createParameter, createSketch } from "../../rendr/rendr";
-import { cosn, createColor, inv_cosn, keyDown, LayoutType, lerp, mod, n_arr } from "../../rendr/utils";
+import { cosn, createColor, createMouseParameter, inv_cosn, keyDown, LayoutType, lerp, mod, n_arr } from "../../rendr/utils";
 import "../../libs/seedrandom.js";
 
 function makeLayout(type: LayoutType, start_x: number, start_y: number, end_x: number, end_y: number) {
@@ -123,12 +123,12 @@ const SCALE = 1;
 // const HEIGHT = 1080 * SCALE;
 
 // ... portraid ...
-// const WIDTH = 1080 * SCALE;
-// const HEIGHT = 1920 * SCALE;
+const WIDTH = 1080 * SCALE;
+const HEIGHT = 1920 * SCALE;
 
 // ... landscape ...
-const WIDTH = 1920 * SCALE;
-const HEIGHT = 1080 * SCALE;
+// const WIDTH = 1920 * SCALE;
+// const HEIGHT = 1080 * SCALE;
 
 // ... fit screen ...
 // const WIDTH = window.outerWidth * SCALE;
@@ -154,16 +154,20 @@ export default createSketch<Props>((engine, ui, props) => {
     const FRAMES = GLOBAL_FRAMES;
     const FPS = GLOBAL_FPS;
 
-    // const frame_par = createAnimationFrameParameter(FRAMES * LOOPS, FPS);
-    const TIME = new Date().getTime();
+    const TOTAL_GLYPS = 2 ** NODES.length;
 
-    const frame_par = createParameter(0);
-    createAnimationLoop(() => frame_par.set(frame => frame + 1));
+    // const frame_par = createAnimationFrameParameter(FRAMES * LOOPS, FPS);
+
+    const update_par = createParameter(0);
+    createAnimationLoop(() => update_par.set(frame => frame + 1));
 
     const click_par = createParameter(0);
     keyDown("Control", () => click_par.set(v => v + 1));
 
-    const randomizeParameters = (t: number) => {
+    const mouse_par = createMouseParameter();
+    const mouse_x = () => mouse_par.get().x / window.innerWidth;
+
+    const animationParameters = (t: number) => {
         const rate = 1;
         const seed = Math.floor(t * rate);
 
@@ -183,7 +187,6 @@ export default createSketch<Props>((engine, ui, props) => {
         const gap = (lerp(Math.pow(lt, Math.random() * 3), lerp(Math.random(), -10, 75), lerp(Math.random(), -10, 75)) * SCALE * 5) / dims;
         // const gap = (lerp(Math.random(), 10, 50) * SCALE * 5) / dims;
         const pad = gap / 2;
-        const total_glyps = 2 ** 12;
 
         const gap_rate = count > 16
             ? Math.random() / 2
@@ -191,7 +194,7 @@ export default createSketch<Props>((engine, ui, props) => {
 
         const nums = n_arr(count, (index) =>
             // index
-            Math.floor(Math.random() * total_glyps) * (Math.random() < gap_rate ? 0 : 1)
+            Math.floor(Math.random() * TOTAL_GLYPS) * (Math.random() < gap_rate ? 0 : 1)
         );
 
         const layout = makeLayout("stretch", pad, pad, WIDTH - pad, HEIGHT - pad);
@@ -200,40 +203,78 @@ export default createSketch<Props>((engine, ui, props) => {
         return { layout, glyphs, gap, dims, loop };
     }
 
+    const symmetryParameters = (t: number) => {
+        const seed = 11;
+        Math.seedrandom(seed);
+
+        const loop = false;
+        const dims = 16;
+        const count = 4 * dims ** 2
+        const gap = 25;
+        const pad = gap / 2;
+
+        const nums = n_arr(count, (index) =>
+            // index
+            Math.floor(Math.random() * TOTAL_GLYPS)
+        );
+
+
+        const layout = makeLayout("stretch", pad, pad, WIDTH - pad, HEIGHT - pad);
+        const glyphs = nums.map(num => (num >>> 0).toString(2))
+            .map(glyph => ({ glyph, ...getSymmetry(glyph), count: getNodesCount(glyph) }))
+
+            // .filter(({ symmetries }) => symmetries > 0)
+            // .filter(({ disymmetries }) => disymmetries === 0)
+
+            .toSorted((a, b) => b.symmetries - a.symmetries)
+            .toSorted((a, b) => a.count - b.count)
+            // .toSorted((a, b) => a.disymmetries - b.disymmetries)
+
+            .map(({ glyph }) => glyph)
+
+        const render_glyps = glyphs
+            .slice(Math.floor(mouse_x() * glyphs.length))
+
+        return { layout, glyphs: render_glyps, gap, dims, loop };
+    }
+
+    // const getParameters = animationParameters;
+    const getParameters = symmetryParameters;
+
     if (REALTIME) {
         const canvas = engine.draw(WIDTH, HEIGHT, (ctx, props) => {
             const { width, height } = props;
 
             const index = 0
-                + frame_par.get()
+                + update_par.get()
                 + click_par.get() * FRAMES;
 
             const t = index / FRAMES; //mod(index / FRAMES);
 
-            const { layout, glyphs, gap, dims, loop } = randomizeParameters(t);
+            const { layout, glyphs, gap, dims, loop } = getParameters(t);
             scene(ctx, t, layout, glyphs, gap, dims, loop);
         })
         ui.mountCanvas(canvas);
         canvas.onclick = () => click_par.set(v => v + 1);
     }
 
-    if (ANIMATION) {
-        const animation = engine.animate(WIDTH, HEIGHT, FRAMES * LOOPS, (ctx, props) => {
-            const { index } = props;
-            const t = mod(index / FRAMES);
+    // if (ANIMATION) {
+    //     const animation = engine.animate(WIDTH, HEIGHT, FRAMES * LOOPS, (ctx, props) => {
+    //         const { index } = props;
+    //         const t = mod(index / FRAMES);
 
-            const { layout, glyphs, gap, dims, loop } = randomizeParameters(t);
-            scene(ctx, t, layout, glyphs, gap, dims, loop);
-        })
-        ui.mountCanvasAnimation(animation, frame_par);
-    }
+    //         const { layout, glyphs, gap, dims, loop } = getParameters(t);
+    //         scene(ctx, t, layout, glyphs, gap, dims, loop);
+    //     })
+    //     ui.mountCanvasAnimation(animation, frame_par);
+    // }
 
     if (VIDEO) {
         const video = engine.video(FPS, WIDTH, HEIGHT, FRAMES * LOOPS, (ctx, props) => {
             const { index } = props;
             const t = (index / FRAMES);
 
-            const { layout, glyphs, gap, dims, loop } = randomizeParameters(t);
+            const { layout, glyphs, gap, dims, loop } = getParameters(t);
             scene(ctx, t, layout, glyphs, gap, dims, loop);
         })
         ui.mountVideo(video);
@@ -241,17 +282,79 @@ export default createSketch<Props>((engine, ui, props) => {
 });
 
 
+const NODES = [
+    /*  0 */ { x1: 0, y1: 0, x2: 1, y2: 0, syms: [4, 1, 10, 5, 1] },
+    /*  1 */ { x1: 1, y1: 0, x2: 2, y2: 0, syms: [5, 0, 11, 4, 6] },
+
+    /*  2 */ { x1: 0, y1: 1, x2: 1, y2: 1, syms: [2, 3, 8, 3, 9] },
+    /*  3 */ { x1: 1, y1: 1, x2: 2, y2: 1, syms: [3, 2, 9, 2, 8] },
+
+    /*  4 */ { x1: 0, y1: 2, x2: 1, y2: 2, syms: [0, 5, 6, 1, 11] },
+    /*  5 */ { x1: 1, y1: 2, x2: 2, y2: 2, syms: [1, 4, 7, 0, 10] },
+
+
+    /*  6 */ { x1: 0, y1: 0, x2: 0, y2: 1, syms: [7, 10, 2, 11, 4] },
+    /*  7 */ { x1: 0, y1: 1, x2: 0, y2: 2, syms: [6, 11, 0, 10, 5] },
+
+    /*  8 */ { x1: 1, y1: 0, x2: 1, y2: 1, syms: [9, 8, 3, 9, 2] },
+    /*  9 */ { x1: 1, y1: 1, x2: 1, y2: 2, syms: [8, 9, 2, 8, 3] },
+
+    /* 10 */ { x1: 2, y1: 0, x2: 2, y2: 1, syms: [11, 6, 5, 7, 0] },
+    /* 11 */ { x1: 2, y1: 1, x2: 2, y2: 2, syms: [10, 7, 4, 6, 1] },
+
+    /* 12 */ { x1: 0, y1: 0, x2: 1, y2: 1, syms: [13, 15, 13, 14, 15] },
+    /* 13 */ { x1: 2, y1: 0, x2: 1, y2: 1, syms: [12, 14, 14, 15, 12] },
+    /* 14 */ { x1: 2, y1: 2, x2: 1, y2: 1, syms: [15, 13, 15, 12, 13] },
+    /* 15 */ { x1: 0, y1: 2, x2: 1, y2: 1, syms: [14, 12, 12, 13, 14] },
+
+    /* 16 */ { x1: 1, y1: 0, x2: 0, y2: 1, syms: [17, 19, 17, 18, 19] },
+    /* 17 */ { x1: 1, y1: 0, x2: 2, y2: 1, syms: [16, 18, 18, 19, 16] },
+    /* 18 */ { x1: 2, y1: 1, x2: 1, y2: 2, syms: [19, 17, 19, 16, 17] },
+    /* 19 */ { x1: 1, y1: 2, x2: 0, y2: 1, syms: [18, 16, 16, 17, 18] },
+]
+
+function getNodesCount(glyph: string) {
+    const isNodeOn = (index: number) => glyph.at(-index - 1) === "1"
+    let count = 0;
+    for (let i = 0; i < NODES.length; i++) {
+        if (isNodeOn(i)) count++;
+    }
+    return count;
+}
+
+function getSymmetry(glyph: string) {
+
+    const isNodeOn = (index: number) => glyph.at(-index - 1) === "1"
+
+    let symmetries = 0;
+    let disymmetries = 0;
+
+    for (let i = 0; i < NODES.length; i++) {
+        if (!isNodeOn(i)) continue;
+
+        const { syms = [] } = NODES[i];
+        for (const sym of syms) {
+            if (isNodeOn(sym)) symmetries++;
+            else disymmetries++
+        }
+    }
+
+    return { symmetries, disymmetries };
+}
+
 function scene(ctx: CanvasRenderingContext2D, t: number, layout: Layout, glyphs: string[], gap: number, dims: number, loop: boolean) {
     ctx.fillStyle = COL_1;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
     // const rat = WIDTH / HEIGHT;
+
     // const rat = 1 / 1.5;
-    const rat = 1.5;
-    // const rat = 1 / (1 + 1 / 3);
+    // const rat = 1.5;
+
+    const rat = 1 / (1 + 1 / 3);
     // const rat = (1 + 1 / 3);
 
-    layoutGrid(layout, "fill", Math.round(dims / rat), Math.round(dims * rat), 0,
+    layoutGrid(layout, "fit", Math.round(dims / rat), Math.round(dims * rat), 0,
         glyphs.map(glyph => (layout) => drawGlyph(ctx, layout, glyph, gap)),
         loop
     )
@@ -262,38 +365,21 @@ function drawGlyph(ctx: CanvasRenderingContext2D, layout: Layout, glyph: string,
     const draw = () => {
         ctx.beginPath();
 
-        for (let i = 0; i < 6; i++) {
+        const getX = (x: number) => layout.getX((x + 0.5) / 3);
+        const getY = (y: number) => layout.getY((y + 0.5) / 3);
+
+        for (let i = 0; i < NODES.length; i++) {
             if (glyph.at(-i - 1) !== "1") continue;
 
-            const x = i % 2 + 0.5;
-            const y = Math.floor(i / 2) + 0.5;
+            const { x1, y1, x2, y2 } = NODES[i];
 
-            const x1 = x / 3;
-            const y1 = y / 3;
-            const x2 = (x + 1) / 3;
-            const y2 = y / 3;
+            ctx.moveTo(getX(x1), getY(y1));
+            ctx.lineTo(getX(x2), getY(y2));
 
-            ctx.moveTo(layout.getX(x1), layout.getY(y1));
-            ctx.lineTo(layout.getX(x2), layout.getY(y2));
+            ctx.lineCap = i <= 11 ? "square" : "round";
+            ctx.stroke();
         }
 
-        for (let i = 0; i < 6; i++) {
-            if (glyph.at(-i - 6 - 1) !== "1") continue;
-
-            const x = Math.floor(i / 2) + 0.5;
-            const y = i % 2 + 0.5;
-
-            const x1 = x / 3;
-            const y1 = y / 3;
-            const x2 = x / 3;
-            const y2 = (y + 1) / 3;
-
-            ctx.moveTo(layout.getX(x1), layout.getY(y1));
-            ctx.lineTo(layout.getX(x2), layout.getY(y2));
-        }
-
-        ctx.lineCap = "square";
-        ctx.stroke();
     }
 
     ctx.lineWidth = layout.getSize(1 / 3) - gap;

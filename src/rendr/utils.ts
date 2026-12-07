@@ -1,4 +1,5 @@
 import { onCleanup } from "solid-js";
+import { createParameter } from "./rendr";
 
 export function n_arr<T>(n: number, callback: T | ((index: number, f: number, ff: number) => T)) {
    n = Math.max(0, Math.floor(n));
@@ -341,4 +342,20 @@ export function keyState(key: string) {
    keyUp(key, () => down = false);
 
    return () => down;
+}
+
+export function createMouseParameter() {
+   const mouse_par = createParameter({ x: 0, y: 0 });
+
+   const onMouseMove = (e: MouseEvent) => {
+      mouse_par.set({ x: e.clientX, y: e.clientY });
+   }
+
+   window.addEventListener("mousemove", onMouseMove);
+
+   onCleanup(() => {
+      window.removeEventListener("mousemove", onMouseMove);
+   })
+
+   return mouse_par;
 }

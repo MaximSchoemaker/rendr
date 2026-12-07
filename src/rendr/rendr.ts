@@ -27,7 +27,12 @@ export function mount<T>(sketch: Sketch<T>, ui: UI, props?: T) {
    return engine;
 }
 
+const CANVAS_MAX = 200;
+let canvas_count = 0;
 export function createCanvas(width: number, height: number) {
+   if (canvas_count > CANVAS_MAX) throw new Error(`can't create more than ${CANVAS_MAX} canvases`);
+   canvas_count++;
+
    const canvas = document.createElement('canvas');
    canvas.width = width;
    canvas.height = height;
