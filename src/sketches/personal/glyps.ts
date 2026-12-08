@@ -74,6 +74,8 @@ function layoutGrid(layout: Layout, layoutType: LayoutType, rows: number, cols: 
         const col = i % cols;
         const row = Math.floor(i / cols);
 
+        if (col >= cols || row >= rows) return;
+
         // const col = Math.floor(i / rows);
         // const row = i % rows;
 
@@ -204,13 +206,13 @@ export default createSketch<Props>((engine, ui, props) => {
     }
 
     const symmetryParameters = (t: number) => {
-        const seed = 11;
+        const seed = 0;
         Math.seedrandom(seed);
 
         const loop = false;
-        const dims = 16;
-        const count = 4 * dims ** 2
-        const gap = 25;
+        const dims = 33;
+        const count = dims ** 2
+        const gap = 8
         const pad = gap / 2;
 
         const nums = n_arr(count, (index) =>
@@ -225,17 +227,18 @@ export default createSketch<Props>((engine, ui, props) => {
 
             // .filter(({ symmetries }) => symmetries > 0)
             // .filter(({ disymmetries }) => disymmetries === 0)
+            // .filter(({ count }) => count < 6)
 
-            .toSorted((a, b) => b.symmetries - a.symmetries)
-            .toSorted((a, b) => a.count - b.count)
+            // .toSorted((a, b) => b.symmetries - a.symmetries)
+            // .toSorted((a, b) => a.count - b.count)
             // .toSorted((a, b) => a.disymmetries - b.disymmetries)
 
             .map(({ glyph }) => glyph)
 
-        const render_glyps = glyphs
-            .slice(Math.floor(mouse_x() * glyphs.length))
+        // const render_glyps = glyphs
+        //     .slice(Math.floor(mouse_x() * glyphs.length))
 
-        return { layout, glyphs: render_glyps, gap, dims, loop };
+        return { layout, glyphs, gap, dims, loop };
     }
 
     // const getParameters = animationParameters;
@@ -283,34 +286,35 @@ export default createSketch<Props>((engine, ui, props) => {
 
 
 const NODES = [
-    /*  0 */ { x1: 0, y1: 0, x2: 1, y2: 0, syms: [4, 1, 10, 5, 1] },
-    /*  1 */ { x1: 1, y1: 0, x2: 2, y2: 0, syms: [5, 0, 11, 4, 6] },
+    // /*  0 */ { x1: 0, y1: 0, x2: 1, y2: 0, syms: [4, 1, 10, 5, 7] },
+    // /*  1 */ { x1: 1, y1: 0, x2: 2, y2: 0, syms: [5, 0, 11, 4, 6] },
 
-    /*  2 */ { x1: 0, y1: 1, x2: 1, y2: 1, syms: [2, 3, 8, 3, 9] },
-    /*  3 */ { x1: 1, y1: 1, x2: 2, y2: 1, syms: [3, 2, 9, 2, 8] },
+    // /*  2 */ { x1: 0, y1: 1, x2: 1, y2: 1, syms: [2, 3, 8, 3, 9] },
+    // /*  3 */ { x1: 1, y1: 1, x2: 2, y2: 1, syms: [3, 2, 9, 2, 8] },
 
-    /*  4 */ { x1: 0, y1: 2, x2: 1, y2: 2, syms: [0, 5, 6, 1, 11] },
-    /*  5 */ { x1: 1, y1: 2, x2: 2, y2: 2, syms: [1, 4, 7, 0, 10] },
+    // /*  4 */ { x1: 0, y1: 2, x2: 1, y2: 2, syms: [0, 5, 6, 1, 11] },
+    // /*  5 */ { x1: 1, y1: 2, x2: 2, y2: 2, syms: [1, 4, 7, 0, 10] },
 
 
-    /*  6 */ { x1: 0, y1: 0, x2: 0, y2: 1, syms: [7, 10, 2, 11, 4] },
-    /*  7 */ { x1: 0, y1: 1, x2: 0, y2: 2, syms: [6, 11, 0, 10, 5] },
+    // /*  6 */ { x1: 0, y1: 0, x2: 0, y2: 1, syms: [7, 10, 1, 11, 4] },
+    // /*  7 */ { x1: 0, y1: 1, x2: 0, y2: 2, syms: [6, 11, 0, 10, 5] },
 
-    /*  8 */ { x1: 1, y1: 0, x2: 1, y2: 1, syms: [9, 8, 3, 9, 2] },
-    /*  9 */ { x1: 1, y1: 1, x2: 1, y2: 2, syms: [8, 9, 2, 8, 3] },
+    // /*  8 */ { x1: 1, y1: 0, x2: 1, y2: 1, syms: [9, 8, 3, 9, 2] },
+    // /*  9 */ { x1: 1, y1: 1, x2: 1, y2: 2, syms: [8, 9, 2, 8, 3] },
 
-    /* 10 */ { x1: 2, y1: 0, x2: 2, y2: 1, syms: [11, 6, 5, 7, 0] },
-    /* 11 */ { x1: 2, y1: 1, x2: 2, y2: 2, syms: [10, 7, 4, 6, 1] },
+    // /* 10 */ { x1: 2, y1: 0, x2: 2, y2: 1, syms: [11, 6, 5, 7, 0] },
+    // /* 11 */ { x1: 2, y1: 1, x2: 2, y2: 2, syms: [10, 7, 4, 6, 1] },
 
-    /* 12 */ { x1: 0, y1: 0, x2: 1, y2: 1, syms: [13, 15, 13, 14, 15] },
-    /* 13 */ { x1: 2, y1: 0, x2: 1, y2: 1, syms: [12, 14, 14, 15, 12] },
-    /* 14 */ { x1: 2, y1: 2, x2: 1, y2: 1, syms: [15, 13, 15, 12, 13] },
-    /* 15 */ { x1: 0, y1: 2, x2: 1, y2: 1, syms: [14, 12, 12, 13, 14] },
 
-    /* 16 */ { x1: 1, y1: 0, x2: 0, y2: 1, syms: [17, 19, 17, 18, 19] },
-    /* 17 */ { x1: 1, y1: 0, x2: 2, y2: 1, syms: [16, 18, 18, 19, 16] },
-    /* 18 */ { x1: 2, y1: 1, x2: 1, y2: 2, syms: [19, 17, 19, 16, 17] },
-    /* 19 */ { x1: 1, y1: 2, x2: 0, y2: 1, syms: [18, 16, 16, 17, 18] },
+    /* 12 */ { x1: 0, y1: 0, x2: 1, y2: 1, syms: [15, 13, 13, 14, 15] },
+    /* 13 */ { x1: 2, y1: 0, x2: 1, y2: 1, syms: [14, 12, 14, 15, 12] },
+    /* 14 */ { x1: 2, y1: 2, x2: 1, y2: 1, syms: [13, 15, 15, 12, 13] },
+    /* 15 */ { x1: 0, y1: 2, x2: 1, y2: 1, syms: [12, 14, 12, 13, 14] },
+
+    /* 16 */ { x1: 1, y1: 0, x2: 0, y2: 1, syms: [19, 17, 17, 18, 19] },
+    /* 17 */ { x1: 1, y1: 0, x2: 2, y2: 1, syms: [18, 16, 18, 19, 16] },
+    /* 18 */ { x1: 2, y1: 1, x2: 1, y2: 2, syms: [17, 19, 19, 16, 17] },
+    /* 19 */ { x1: 1, y1: 2, x2: 0, y2: 1, syms: [16, 18, 16, 17, 18] },
 ]
 
 function getNodesCount(glyph: string) {
@@ -349,12 +353,15 @@ function scene(ctx: CanvasRenderingContext2D, t: number, layout: Layout, glyphs:
     // const rat = WIDTH / HEIGHT;
 
     // const rat = 1 / 1.5;
-    // const rat = 1.5;
+    // // const rat = 1.5;
 
-    const rat = 1 / (1 + 1 / 3);
+    const rat = 1 / (1 + 2 / 3);
+    // const rat = 1 + 2 / 3;
+
+    // const rat = 1 / (1 + 1 / 3);
     // const rat = (1 + 1 / 3);
 
-    layoutGrid(layout, "fit", Math.round(dims / rat), Math.round(dims * rat), 0,
+    layoutGrid(layout, "fill", Math.round(dims / rat), Math.round(dims * rat), 0,
         glyphs.map(glyph => (layout) => drawGlyph(ctx, layout, glyph, gap)),
         loop
     )
@@ -376,7 +383,9 @@ function drawGlyph(ctx: CanvasRenderingContext2D, layout: Layout, glyph: string,
             ctx.moveTo(getX(x1), getY(y1));
             ctx.lineTo(getX(x2), getY(y2));
 
-            ctx.lineCap = i <= 11 ? "square" : "round";
+            ctx.lineCap = "square"
+            // ctx.lineCap = "round"
+            // ctx.lineCap = i <= 11 ? "square" : "round";
             ctx.stroke();
         }
 
