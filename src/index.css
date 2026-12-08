@@ -1,8 +1,8 @@
 :root {
-  --accent-color-1: rgb(0, 255, 128);
-  --accent-color-2: rgb(128, 0, 255);
-  --accent-color-3: rgb(255, 0, 128);
-  --accent-color-4: rgb(255, 128, 0);  
+  --accent-color-2: rgb(0, 255, 128);
+  /* --accent-color-2: rgb(128, 100, 255); */
+  /* --accent-color-2: rgb(255, 0, 100); */
+  --accent-color-2: rgb(255, 50, 0);
 
 
   /* light mode */
@@ -15,7 +15,7 @@
   /* dark mode */
   --background-color: #111;
   --foreground-color: #333;
-  
+
   --canvas-background-color: #000;
   --canvas-foreground-color: #fff;
 }

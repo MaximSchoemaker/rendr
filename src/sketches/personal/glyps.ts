@@ -82,7 +82,7 @@ function layoutGrid(layout: Layout, layoutType: LayoutType, rows: number, cols: 
         const cell_x = x + col * (cell_w + gap);
         const cell_y = y + row * (cell_h + gap);
         const grid_layout = makeLayout(layoutType, cell_x, cell_y, cell_x + cell_w, cell_y + cell_h);
-        item(grid_layout);
+        item?.(grid_layout);
     };
 }
 
@@ -168,6 +168,7 @@ export default createSketch<Props>((engine, ui, props) => {
 
     const mouse_par = createMouseParameter();
     const mouse_x = () => mouse_par.get().x / window.innerWidth;
+    const mouse_y = () => mouse_par.get().y / window.innerHeight;
 
     const animationParameters = (t: number) => {
         const rate = 1;
@@ -210,14 +211,14 @@ export default createSketch<Props>((engine, ui, props) => {
         Math.seedrandom(seed);
 
         const loop = false;
-        const dims = 33;
-        const count = dims ** 2
-        const gap = 8
+        const dims = 16;
+        const count = TOTAL_GLYPS
+        const gap = 15
         const pad = gap / 2;
 
         const nums = n_arr(count, (index) =>
-            // index
-            Math.floor(Math.random() * TOTAL_GLYPS)
+            index
+            // Math.floor(Math.random() * TOTAL_GLYPS)
         );
 
 
@@ -226,12 +227,17 @@ export default createSketch<Props>((engine, ui, props) => {
             .map(glyph => ({ glyph, ...getSymmetry(glyph), count: getNodesCount(glyph) }))
 
             // .filter(({ symmetries }) => symmetries > 0)
-            // .filter(({ disymmetries }) => disymmetries === 0)
+            // .filter(({ asymmetries }) => asymmetries === 0)
             // .filter(({ count }) => count < 6)
 
-            // .toSorted((a, b) => b.symmetries - a.symmetries)
-            // .toSorted((a, b) => a.count - b.count)
-            // .toSorted((a, b) => a.disymmetries - b.disymmetries)
+            .filter(({ symmetries, asymmetries }) => true
+                && symmetries == Math.floor(mouse_x() * 13)
+                && asymmetries == Math.floor(mouse_y() * 10)
+            )
+
+            .toSorted((a, b) => b.symmetries - a.symmetries)
+            .toSorted((a, b) => a.count - b.count)
+            // .toSorted((a, b) => a.asymmetries - b.asymmetries)
 
             .map(({ glyph }) => glyph)
 
@@ -285,36 +291,41 @@ export default createSketch<Props>((engine, ui, props) => {
 });
 
 
-const NODES = [
-    // /*  0 */ { x1: 0, y1: 0, x2: 1, y2: 0, syms: [4, 1, 10, 5, 7] },
-    // /*  1 */ { x1: 1, y1: 0, x2: 2, y2: 0, syms: [5, 0, 11, 4, 6] },
+type GlyphNode = { id: number, x1: number, y1: number, x2: number, y2: number, syms: number[] };
 
-    // /*  2 */ { x1: 0, y1: 1, x2: 1, y2: 1, syms: [2, 3, 8, 3, 9] },
-    // /*  3 */ { x1: 1, y1: 1, x2: 2, y2: 1, syms: [3, 2, 9, 2, 8] },
+// `syms` reference other nodes by `id`, so nodes can be commented out / reordered freely.
+// A glyph's bit i still maps to NODES[i].
+const NODES: GlyphNode[] = [
 
-    // /*  4 */ { x1: 0, y1: 2, x2: 1, y2: 2, syms: [0, 5, 6, 1, 11] },
-    // /*  5 */ { x1: 1, y1: 2, x2: 2, y2: 2, syms: [1, 4, 7, 0, 10] },
+    { id: 0, x1: 0, y1: 0, x2: 1, y2: 0, syms: [4, 1, 10, 5, 7] },
+    { id: 1, x1: 1, y1: 0, x2: 2, y2: 0, syms: [5, 0, 11, 4, 6] },
 
+    { id: 2, x1: 0, y1: 1, x2: 1, y2: 1, syms: [2, 3, 8, 3, 9] },
+    { id: 3, x1: 1, y1: 1, x2: 2, y2: 1, syms: [3, 2, 9, 2, 8] },
 
-    // /*  6 */ { x1: 0, y1: 0, x2: 0, y2: 1, syms: [7, 10, 1, 11, 4] },
-    // /*  7 */ { x1: 0, y1: 1, x2: 0, y2: 2, syms: [6, 11, 0, 10, 5] },
-
-    // /*  8 */ { x1: 1, y1: 0, x2: 1, y2: 1, syms: [9, 8, 3, 9, 2] },
-    // /*  9 */ { x1: 1, y1: 1, x2: 1, y2: 2, syms: [8, 9, 2, 8, 3] },
-
-    // /* 10 */ { x1: 2, y1: 0, x2: 2, y2: 1, syms: [11, 6, 5, 7, 0] },
-    // /* 11 */ { x1: 2, y1: 1, x2: 2, y2: 2, syms: [10, 7, 4, 6, 1] },
+    { id: 4, x1: 0, y1: 2, x2: 1, y2: 2, syms: [0, 5, 6, 1, 11] },
+    { id: 5, x1: 1, y1: 2, x2: 2, y2: 2, syms: [1, 4, 7, 0, 10] },
 
 
-    /* 12 */ { x1: 0, y1: 0, x2: 1, y2: 1, syms: [15, 13, 13, 14, 15] },
-    /* 13 */ { x1: 2, y1: 0, x2: 1, y2: 1, syms: [14, 12, 14, 15, 12] },
-    /* 14 */ { x1: 2, y1: 2, x2: 1, y2: 1, syms: [13, 15, 15, 12, 13] },
-    /* 15 */ { x1: 0, y1: 2, x2: 1, y2: 1, syms: [12, 14, 12, 13, 14] },
+    { id: 6, x1: 0, y1: 0, x2: 0, y2: 1, syms: [7, 10, 1, 11, 4] },
+    { id: 7, x1: 0, y1: 1, x2: 0, y2: 2, syms: [6, 11, 0, 10, 5] },
 
-    /* 16 */ { x1: 1, y1: 0, x2: 0, y2: 1, syms: [19, 17, 17, 18, 19] },
-    /* 17 */ { x1: 1, y1: 0, x2: 2, y2: 1, syms: [18, 16, 18, 19, 16] },
-    /* 18 */ { x1: 2, y1: 1, x2: 1, y2: 2, syms: [17, 19, 19, 16, 17] },
-    /* 19 */ { x1: 1, y1: 2, x2: 0, y2: 1, syms: [16, 18, 16, 17, 18] },
+    { id: 8, x1: 1, y1: 0, x2: 1, y2: 1, syms: [9, 8, 3, 9, 2] },
+    { id: 9, x1: 1, y1: 1, x2: 1, y2: 2, syms: [8, 9, 2, 8, 3] },
+
+    { id: 10, x1: 2, y1: 0, x2: 2, y2: 1, syms: [11, 6, 5, 7, 0] },
+    { id: 11, x1: 2, y1: 1, x2: 2, y2: 2, syms: [10, 7, 4, 6, 1] },
+
+    //     { id: 12, x1: 0, y1: 0, x2: 1, y2: 1, syms: [15, 13, 13, 14, 15] },
+    //     { id: 13, x1: 2, y1: 0, x2: 1, y2: 1, syms: [14, 12, 14, 15, 12] },
+    //     { id: 14, x1: 2, y1: 2, x2: 1, y2: 1, syms: [13, 15, 15, 12, 13] },
+    //     { id: 15, x1: 0, y1: 2, x2: 1, y2: 1, syms: [12, 14, 12, 13, 14] },
+
+    //     { id: 16, x1: 1, y1: 0, x2: 0, y2: 1, syms: [19, 17, 17, 18, 19] },
+    //     { id: 17, x1: 1, y1: 0, x2: 2, y2: 1, syms: [18, 16, 18, 19, 16] },
+    //     { id: 18, x1: 2, y1: 1, x2: 1, y2: 2, syms: [17, 19, 19, 16, 17] },
+    //     { id: 19, x1: 1, y1: 2, x2: 0, y2: 1, syms: [16, 18, 16, 17, 18] },
+
 ]
 
 function getNodesCount(glyph: string) {
@@ -327,23 +338,20 @@ function getNodesCount(glyph: string) {
 }
 
 function getSymmetry(glyph: string) {
-
-    const isNodeOn = (index: number) => glyph.at(-index - 1) === "1"
+    const onIds = new Set(NODES.filter((_, i) => glyph.at(-i - 1) === "1")
+        .map(node => node.id));
 
     let symmetries = 0;
-    let disymmetries = 0;
+    let asymmetries = 0;
 
-    for (let i = 0; i < NODES.length; i++) {
-        if (!isNodeOn(i)) continue;
+    for (const node of NODES) {
+        if (!onIds.has(node.id)) continue;
 
-        const { syms = [] } = NODES[i];
-        for (const sym of syms) {
-            if (isNodeOn(sym)) symmetries++;
-            else disymmetries++
-        }
+        if (node.syms.some(id => onIds.has(id))) symmetries++;
+        else asymmetries++;
     }
 
-    return { symmetries, disymmetries };
+    return { symmetries, asymmetries };
 }
 
 function scene(ctx: CanvasRenderingContext2D, t: number, layout: Layout, glyphs: string[], gap: number, dims: number, loop: boolean) {
@@ -355,10 +363,10 @@ function scene(ctx: CanvasRenderingContext2D, t: number, layout: Layout, glyphs:
     // const rat = 1 / 1.5;
     // // const rat = 1.5;
 
-    const rat = 1 / (1 + 2 / 3);
+    // const rat = 1 / (1 + 2 / 3);
     // const rat = 1 + 2 / 3;
 
-    // const rat = 1 / (1 + 1 / 3);
+    const rat = 1 / (1 + 1 / 3);
     // const rat = (1 + 1 / 3);
 
     layoutGrid(layout, "fill", Math.round(dims / rat), Math.round(dims * rat), 0,
