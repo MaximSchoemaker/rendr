@@ -67,14 +67,16 @@ function layoutGrid(layout: Layout, layoutType: LayoutType, rows: number, cols: 
     const cell_w = (w - gap * (cols - 1)) / cols;
     const cell_h = (h - gap * (rows - 1)) / rows;
 
-    const count = loop ? rows * cols : items.length;
+    const grid_length = rows * cols;
+    const count = loop
+        ? grid_length
+        : Math.min(items.length, grid_length);
+
     for (let i = 0; i < count; i++) {
         const item = items[i % items.length];
 
         const col = i % cols;
         const row = Math.floor(i / cols);
-
-        if (col >= cols || row >= rows) return;
 
         // const col = Math.floor(i / rows);
         // const row = i % rows;
@@ -211,9 +213,9 @@ export default createSketch<Props>((engine, ui, props) => {
         Math.seedrandom(seed);
 
         const loop = false;
-        const dims = 16;
+        // const dims = 16;
         const count = TOTAL_GLYPS
-        const gap = 15
+        const gap = 2 / 5
         const pad = gap / 2;
 
         const nums = n_arr(count, (index) =>
@@ -222,18 +224,17 @@ export default createSketch<Props>((engine, ui, props) => {
         );
 
 
-        const layout = makeLayout("stretch", pad, pad, WIDTH - pad, HEIGHT - pad);
         const glyphs = nums.map(num => (num >>> 0).toString(2))
             .map(glyph => ({ glyph, ...getSymmetry(glyph), count: getNodesCount(glyph) }))
 
-            // .filter(({ symmetries }) => symmetries > 0)
+            .filter(({ symmetries }) => symmetries === 5)
             // .filter(({ asymmetries }) => asymmetries === 0)
-            // .filter(({ count }) => count < 6)
+            // .filter(({ count }) => count == 5)
 
-            .filter(({ symmetries, asymmetries }) => true
-                && symmetries == Math.floor(mouse_x() * 13)
-                && asymmetries == Math.floor(mouse_y() * 10)
-            )
+            // .filter(({ symmetries, asymmetries }) => true
+            //     && symmetries == Math.floor(mouse_x() * 13)
+            //     && asymmetries == Math.floor(mouse_y() * 10)
+            // )
 
             .toSorted((a, b) => b.symmetries - a.symmetries)
             .toSorted((a, b) => a.count - b.count)
@@ -241,10 +242,14 @@ export default createSketch<Props>((engine, ui, props) => {
 
             .map(({ glyph }) => glyph)
 
-        // const render_glyps = glyphs
-        //     .slice(Math.floor(mouse_x() * glyphs.length))
 
-        return { layout, glyphs, gap, dims, loop };
+        const dims = Math.ceil(Math.sqrt(Math.min(256, glyphs.length)) + 1)
+        const layout = makeLayout("stretch", pad, pad, WIDTH - pad, HEIGHT - pad);
+
+        const render_glyps = glyphs
+            .slice(Math.floor(mouse_x() * glyphs.length))
+
+        return { layout, glyphs: render_glyps, gap, dims, loop };
     }
 
     // const getParameters = animationParameters;
@@ -255,7 +260,7 @@ export default createSketch<Props>((engine, ui, props) => {
             const { width, height } = props;
 
             const index = 0
-                + update_par.get()
+                // + update_par.get()
                 + click_par.get() * FRAMES;
 
             const t = index / FRAMES; //mod(index / FRAMES);
@@ -297,34 +302,34 @@ type GlyphNode = { id: number, x1: number, y1: number, x2: number, y2: number, s
 // A glyph's bit i still maps to NODES[i].
 const NODES: GlyphNode[] = [
 
-    { id: 0, x1: 0, y1: 0, x2: 1, y2: 0, syms: [4, 1, 10, 5, 7] },
-    { id: 1, x1: 1, y1: 0, x2: 2, y2: 0, syms: [5, 0, 11, 4, 6] },
+    // { id: 0, x1: 0, y1: 0, x2: 1, y2: 0, syms: [4, 1, 10, 5, 7] },
+    // { id: 1, x1: 1, y1: 0, x2: 2, y2: 0, syms: [5, 0, 11, 4, 6] },
 
-    { id: 2, x1: 0, y1: 1, x2: 1, y2: 1, syms: [2, 3, 8, 3, 9] },
-    { id: 3, x1: 1, y1: 1, x2: 2, y2: 1, syms: [3, 2, 9, 2, 8] },
+    // { id: 2, x1: 0, y1: 1, x2: 1, y2: 1, syms: [2, 3, 8, 3, 9] },
+    // { id: 3, x1: 1, y1: 1, x2: 2, y2: 1, syms: [3, 2, 9, 2, 8] },
 
-    { id: 4, x1: 0, y1: 2, x2: 1, y2: 2, syms: [0, 5, 6, 1, 11] },
-    { id: 5, x1: 1, y1: 2, x2: 2, y2: 2, syms: [1, 4, 7, 0, 10] },
+    // { id: 4, x1: 0, y1: 2, x2: 1, y2: 2, syms: [0, 5, 6, 1, 11] },
+    // { id: 5, x1: 1, y1: 2, x2: 2, y2: 2, syms: [1, 4, 7, 0, 10] },
 
 
-    { id: 6, x1: 0, y1: 0, x2: 0, y2: 1, syms: [7, 10, 1, 11, 4] },
-    { id: 7, x1: 0, y1: 1, x2: 0, y2: 2, syms: [6, 11, 0, 10, 5] },
+    // { id: 6, x1: 0, y1: 0, x2: 0, y2: 1, syms: [7, 10, 1, 11, 4] },
+    // { id: 7, x1: 0, y1: 1, x2: 0, y2: 2, syms: [6, 11, 0, 10, 5] },
 
-    { id: 8, x1: 1, y1: 0, x2: 1, y2: 1, syms: [9, 8, 3, 9, 2] },
-    { id: 9, x1: 1, y1: 1, x2: 1, y2: 2, syms: [8, 9, 2, 8, 3] },
+    // { id: 8, x1: 1, y1: 0, x2: 1, y2: 1, syms: [9, 8, 3, 9, 2] },
+    // { id: 9, x1: 1, y1: 1, x2: 1, y2: 2, syms: [8, 9, 2, 8, 3] },
 
-    { id: 10, x1: 2, y1: 0, x2: 2, y2: 1, syms: [11, 6, 5, 7, 0] },
-    { id: 11, x1: 2, y1: 1, x2: 2, y2: 2, syms: [10, 7, 4, 6, 1] },
+    // { id: 10, x1: 2, y1: 0, x2: 2, y2: 1, syms: [11, 6, 5, 7, 0] },
+    // { id: 11, x1: 2, y1: 1, x2: 2, y2: 2, syms: [10, 7, 4, 6, 1] },
 
-    //     { id: 12, x1: 0, y1: 0, x2: 1, y2: 1, syms: [15, 13, 13, 14, 15] },
-    //     { id: 13, x1: 2, y1: 0, x2: 1, y2: 1, syms: [14, 12, 14, 15, 12] },
-    //     { id: 14, x1: 2, y1: 2, x2: 1, y2: 1, syms: [13, 15, 15, 12, 13] },
-    //     { id: 15, x1: 0, y1: 2, x2: 1, y2: 1, syms: [12, 14, 12, 13, 14] },
+    { id: 12, x1: 0, y1: 0, x2: 1, y2: 1, syms: [15, 13, 13, 14, 15] },
+    { id: 13, x1: 2, y1: 0, x2: 1, y2: 1, syms: [14, 12, 14, 15, 12] },
+    { id: 14, x1: 2, y1: 2, x2: 1, y2: 1, syms: [13, 15, 15, 12, 13] },
+    { id: 15, x1: 0, y1: 2, x2: 1, y2: 1, syms: [12, 14, 12, 13, 14] },
 
-    //     { id: 16, x1: 1, y1: 0, x2: 0, y2: 1, syms: [19, 17, 17, 18, 19] },
-    //     { id: 17, x1: 1, y1: 0, x2: 2, y2: 1, syms: [18, 16, 18, 19, 16] },
-    //     { id: 18, x1: 2, y1: 1, x2: 1, y2: 2, syms: [17, 19, 19, 16, 17] },
-    //     { id: 19, x1: 1, y1: 2, x2: 0, y2: 1, syms: [16, 18, 16, 17, 18] },
+    { id: 16, x1: 1, y1: 0, x2: 0, y2: 1, syms: [19, 17, 17, 18, 19] },
+    { id: 17, x1: 1, y1: 0, x2: 2, y2: 1, syms: [18, 16, 18, 19, 16] },
+    { id: 18, x1: 2, y1: 1, x2: 1, y2: 2, syms: [17, 19, 19, 16, 17] },
+    { id: 19, x1: 1, y1: 2, x2: 0, y2: 1, syms: [16, 18, 16, 17, 18] },
 
 ]
 
@@ -369,7 +374,7 @@ function scene(ctx: CanvasRenderingContext2D, t: number, layout: Layout, glyphs:
     const rat = 1 / (1 + 1 / 3);
     // const rat = (1 + 1 / 3);
 
-    layoutGrid(layout, "fill", Math.round(dims / rat), Math.round(dims * rat), 0,
+    layoutGrid(layout, "fit", Math.round(dims / rat), Math.round(dims * rat), 0,
         glyphs.map(glyph => (layout) => drawGlyph(ctx, layout, glyph, gap)),
         loop
     )
@@ -392,14 +397,17 @@ function drawGlyph(ctx: CanvasRenderingContext2D, layout: Layout, glyph: string,
             ctx.lineTo(getX(x2), getY(y2));
 
             ctx.lineCap = "square"
-            // ctx.lineCap = "round"
+            ctx.lineCap = "round"
             // ctx.lineCap = i <= 11 ? "square" : "round";
-            ctx.stroke();
         }
 
+        ctx.stroke();
     }
 
-    ctx.lineWidth = layout.getSize(1 / 3) - gap;
+
+    // ctx.lineWidth = layout.getSize(1 / 3) - gap;
+    ctx.lineWidth = layout.getSize((1 - gap) / 3);
+
     ctx.strokeStyle = COL_2;
     draw();
 
@@ -407,5 +415,5 @@ function drawGlyph(ctx: CanvasRenderingContext2D, layout: Layout, glyph: string,
     // ctx.lineWidth -= gap;
     // draw();
 
-    // drawBorder(ctx, layout);
+    drawBorder(ctx, layout);
 }
