@@ -1,4 +1,4 @@
-import { type Component, createSignal, untrack } from 'solid-js';
+import { type Component, createSignal, Show, untrack } from 'solid-js';
 import styles from './App.module.css';
 import { invoke } from '@tauri-apps/api/core';
 
@@ -83,17 +83,19 @@ const App: Component = () => {
 
   return (
     <div class={styles.App}>
-      <div style={{
-        // 'width': '100%',
-        display: 'flex',
-        'flex-direction': 'row',
-        'gap': '4px',
-        'text-align': 'left',
-      }}>
-        <div style={hudStyle}>fps: {Math.round(1000 / avg_time())}</div>
-        <div style={hudStyle}>exec: {avg_execution_time().toString().slice(0, 5).padEnd(5, "0")}ms</div>
-        <div style={hudStyle}>draw: {avg_draw_time().toString().slice(0, 5).padEnd(5, "0")}ms</div>
-      </div>
+      <Show when={false}>
+        <div style={{
+          // 'width': '100%',
+          display: 'flex',
+          'flex-direction': 'row',
+          'gap': '4px',
+          'text-align': 'left',
+        }}>
+          <div style={hudStyle}>fps: {Math.round(1000 / avg_time())}</div>
+          <div style={hudStyle}>exec: {avg_execution_time().toString().slice(0, 5).padEnd(5, "0")}ms</div>
+          <div style={hudStyle}>draw: {avg_draw_time().toString().slice(0, 5).padEnd(5, "0")}ms</div>
+        </div>
+      </Show>
       {/* <div style={{ display: 'flex', 'flex-direction': 'row', gap: '4px', 'align-items': 'center', 'text-align': 'left' }}>
         <button
           onClick={() => {
