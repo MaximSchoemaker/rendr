@@ -27,11 +27,11 @@ export function mount<T>(sketch: Sketch<T>, ui: UI, props?: T) {
    return engine;
 }
 
-const CANVAS_MAX = 200;
-let canvas_count = 0;
+// const CANVAS_MAX = 200;
+// let canvas_count = 0;
 export function createCanvas(width: number, height: number) {
-   if (canvas_count > CANVAS_MAX) throw new Error(`can't create more than ${CANVAS_MAX} canvases`);
-   canvas_count++;
+   // if (canvas_count > CANVAS_MAX) throw new Error(`can't create more than ${CANVAS_MAX} canvases`);
+   // canvas_count++;
 
    const canvas = document.createElement('canvas');
    canvas.width = width;
@@ -174,6 +174,16 @@ export type Engine = {
       settings?: TaskSettings,
    ) => HTMLCanvasElement,
 
+   sequence: (
+      width: number,
+      height: number,
+      create: ((
+         ctx: CanvasRenderingContext2D,
+         props: DrawProps
+      ) => void)[],
+      settings?: TaskSettings,
+   ) => HTMLCanvasElement[],
+
    generate: (
       width: number,
       height: number,
@@ -211,6 +221,17 @@ export type Engine = {
    mount: <T>(sketch: Sketch<T>, ui: UI, props: T) => Engine;
 
    scheduler: Scheduler,
+}
+
+let CANVAS_CACHE: { [key: string]: HTMLCanvasElement }[] = [];
+function getCanvasCache(index: number, key: string) {
+   if (CANVAS_CACHE[index] === undefined) CANVAS_CACHE[index] = {};
+   return CANVAS_CACHE[index][key];
+}
+function setCanvasCache(index: number, key: string, canvas: HTMLCanvasElement) {
+   if (CANVAS_CACHE[index] === undefined) CANVAS_CACHE[index] = {};
+   CANVAS_CACHE = CANVAS_CACHE.slice(0, index + 1);
+   CANVAS_CACHE[index][key] = canvas;
 }
 
 export function createEngine(): Engine {
@@ -279,6 +300,33 @@ export function createEngine(): Engine {
          }, settings));
 
          return canvas;
+      },
+
+      sequence: (width, height, create_sequence, settings) => {
+
+         const canvases = create_sequence.reduce((canvases, create, index) => {
+            const canvas = createCanvas(width, height);
+            const ctx = canvas.getContext("2d")!;
+            const prev = canvases.at(-1);
+
+            const fn_string = create.toString();
+            const cached = getCanvasCache(index, fn_string);
+            if (cached) return [...canvases, cached];
+
+            console.log("cache miss", index, fn_string);
+
+            scheduler.schedule(createTask(() => {
+               if (prev) ctx.drawImage(prev, 0, 0)
+               else ctx.clearRect(0, 0, width, height);
+
+               create(ctx, { width, height })
+               setCanvasCache(index, fn_string, canvas);
+            }, settings));
+
+            return [...canvases, canvas];
+         }, [] as HTMLCanvasElement[]);
+
+         return canvases;
       },
 
       generate: (width, height, max_steps, create, settings) => {

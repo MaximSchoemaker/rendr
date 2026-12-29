@@ -13,28 +13,48 @@ export default createSketch((sketch, ui, setting) => {
     const scratch = createCanvas(WIDTH, HEIGHT);
     // ui.mountCanvas(scratch);
 
-    const canvas = sketch.draw(WIDTH, HEIGHT, (ctx, props) => {
-        const { width, height } = props;
+    const canvases = sketch.sequence(WIDTH, HEIGHT, [
+        (ctx, { width, height }) => {
+            ctx.rect(0, 0, width, height);
+            ctx.fillStyle = "black";
+            ctx.fill();
+        },
+        (ctx) => drawGrid(ctx, { size: GRID_SIZE, color: "white" }),
+        (ctx) => smudges(ctx, scratch, { count: 50, radius: GRID_SIZE * 12 }),
+        (ctx) => drawGrid(ctx, { size: GRID_SIZE, color: "red" }),
+        (ctx) => smudges(ctx, scratch, { count: 100, seed: 2, radius: GRID_SIZE * 2 }),
+        (ctx) => drawGrid(ctx, { size: GRID_SIZE / 4, color: "purple" }),
+        (ctx) => smudges(ctx, scratch, { count: 250, seed: 3, radius: GRID_SIZE * 10 }),
+        (ctx) => drawGrid(ctx, { size: GRID_SIZE * 5, color: "rgba(0,0,255,0.5)" }),
+        (ctx) => smudges(ctx, scratch, { count: 5, seed: 2, radius: GRID_SIZE * 50 }),
+        // (ctx, { width, height }) => {
+        //     scratch.getContext("2d")?.drawImage(ctx.canvas, 0, 0);
 
-        ctx.rect(0, 0, WIDTH, HEIGHT);
-        ctx.fillStyle = "black";
-        ctx.fill();
+        //     ctx.rect(0, 0, width, height);
+        //     ctx.fillStyle = "black";
+        //     ctx.fill();
 
-        drawGrid(ctx, { size: GRID_SIZE, color: "white" });
-        smudges(ctx, scratch, { count: 50, radius: GRID_SIZE * 12 });
-        drawGrid(ctx, { size: GRID_SIZE, color: "red" });
-        smudges(ctx, scratch, { count: 100, seed: 2, radius: GRID_SIZE * 2 });
-        drawGrid(ctx, { size: GRID_SIZE / 4, color: "purple" });
-        smudges(ctx, scratch, { count: 250, seed: 3, radius: GRID_SIZE * 10 });
-        drawGrid(ctx, { size: GRID_SIZE * 5, color: "rgba(0,0,255,0.5)" });
-        smudges(ctx, scratch, { count: 5, seed: 2, radius: GRID_SIZE * 50 });
-    });
-    ui.mountCanvas(canvas);
+        //     // drawGrid(ctx, { size: GRID_SIZE / 1, color: "rgba(50,0,200)" })
+        //     let PAD = 75;
+        //     ctx.drawImage(scratch, PAD, PAD, width - PAD * 2, height - PAD * 2);
+
+        //     smudges(ctx, scratch, {
+        //         count: 5, seed: 2, radius: GRID_SIZE * 50,
+        //         sx: PAD, sy: PAD,
+        //         width: width - PAD * 2, height: height - PAD * 2,
+        //     })
+
+        //     // ctx.drawImage(scratch, PAD, PAD, width - PAD * 2, height - PAD * 2);
+        // },
+    ]);
+    // for (const canvas of canvases) ui.mountCanvas(canvas);
+    ui.mountCanvas(canvases[canvases.length - 1]);
 });
 
 function smudges(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, {
     seed = 0,
     count = 1, radius = 1,
+    sx = 0, sy = 0,
     width = WIDTH, height = HEIGHT,
 }) {
     Math.seedrandom(seed);
@@ -42,8 +62,8 @@ function smudges(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, {
         const r = radius * Math.random();
         const f = Math.random();
 
-        const x = width * Math.random();
-        const y = height * Math.random();
+        const x = lerp(Math.random(), sx, width);
+        const y = lerp(Math.random(), sy, height);
         const offset_x = cos(f) * r;
         const offset_y = sin(f) * r;
 
